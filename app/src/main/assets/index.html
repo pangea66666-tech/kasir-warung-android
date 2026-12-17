@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kasir Warung</title>
+<title>WarPOS</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 body{margin:0;padding:14px 14px 130px;font:16px system-ui;background:#f5f5f7;color:#222}
@@ -39,7 +39,7 @@ section{display:none}section.on{display:block}
 #logo img{width:100%;height:100%;object-fit:contain}
 #splash h2{color:#0a6cdc;animation:up .6s .35s ease-out both}
 #bar{width:180px;height:5px;border-radius:5px;background:#dbe3ef;overflow:hidden}
-#bar b{display:block;height:100%;background:#0a6cdc;transform-origin:left;animation:fill 1.4s .3s ease-in-out both}
+#bar b{display:block;height:100%;background:#0a6cdc;transform-origin:left;animation:fill 3.5s ease-in-out both}
 section.on{animation:up .3s ease-out}
 #grid.wait button{color:transparent;background:linear-gradient(100deg,#e6ebf3 40%,#f6f8fb 50%,#e6ebf3 60%) 0/200% 100%;animation:shine .8s linear infinite}
 #grid.wait button *{visibility:hidden}
@@ -48,22 +48,33 @@ section.on{animation:up .3s ease-out}
 @keyframes drift{from{opacity:0;transform:scale(.5)}}
 @keyframes fill{from{transform:scaleX(0)}}
 @keyframes shine{to{background-position:-200% 0}}
+/* modern */
+header{background:linear-gradient(135deg,#0754c4,#18a0fb);border-radius:0 0 22px 22px}#head{font-size:22px}
+nav button{border-radius:14px;transition:.2s}
+input{border-radius:14px;background:#fff;border:1px solid #e3eaf5}
+#grid{gap:12px}#grid button{border-radius:18px;box-shadow:0 6px 18px #0a3a7a17;transition:transform .12s}
+button:active{transform:scale(.95)}
+#grid img{height:130px;border-radius:12px}#grid button b{margin:6px 0 2px}
+.row,details{border-radius:16px;box-shadow:0 3px 12px #0a3a7a0f;margin-bottom:8px}
+.main{border-radius:14px;background:linear-gradient(135deg,#0754c4,#18a0fb);box-shadow:0 6px 16px #0a6cdc44}
+footer{border-radius:20px 20px 0 0}footer .alt{width:100%;margin-top:6px;background:#eaf3ff;border:0;border-radius:14px;padding:10px}
+.stat{background:linear-gradient(135deg,#0754c4,#18a0fb);color:#fff;border-radius:18px;padding:14px 16px;margin:10px 0}.stat h2{margin:4px 0}
 </style></head><body>
-<div id="splash"><i></i><i></i><div id="logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='🛒'"></div><h2 id="splashName">Kasir Warung</h2><div id="bar"><b></b></div></div>
-<header><div id="head">Kasir Warung</div><nav>
-<button onclick="page(0)">🛒<br>Kasir</button><button onclick="page(1)">📦<br>Produk</button><button onclick="page(2)">📊<br>Laporan</button><button onclick="page(3)">⚙️<br>Pengaturan</button></nav></header>
-<section><div id="grid"></div><div id="cart"></div>
-<footer><div class="row"><span id="msg">Total</span><b id="total"></b></div><button class="main" id="go" onclick="checkout()">Cetak Struk</button></footer></section>
+<div id="splash"><i></i><i></i><div id="logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='🛒'"></div><h2 id="splashName">WarPOS</h2><div id="bar"><b></b></div><small id="pct">0%</small></div>
+<header><div id="head">WarPOS</div><nav>
+<button onclick="page(0)">🛒<br>Kasir</button><button onclick="page(1)">📦<br>Produk</button><button onclick="page(2)">📊<br>Penjualan</button><button onclick="page(3)">⚙️<br>Pengaturan</button></nav></header>
+<section><input id="find" type="search" placeholder="🔍 Cari produk" oninput="filter()"><div id="grid"></div><div id="cart"></div>
+<footer><div class="row"><span id="msg">Total</span><b id="total"></b></div><button class="main" id="go" onclick="checkout()">Cetak Struk</button><button class="alt" onclick="noReceipt()">Simpan tanpa struk</button></footer></section>
 <section><h3 id="formTitle">Tambah produk</h3>
 <input id="name" placeholder="Nama produk"><input id="price" inputmode="numeric" placeholder="Harga jual"><input id="cost" inputmode="numeric" placeholder="Harga modal (untuk hitung untung)">
 <label>Gambar (opsional)<input id="pic" type="file" accept="image/*"></label>
 <button class="main" onclick="addProduct()">Simpan produk</button><div id="manage"></div></section>
-<section><div id="today"></div><h3>Riwayat hari ini</h3><div id="history"></div><details><summary>Rekap hari-hari sebelumnya</summary><div id="recap"></div></details></section>
+<section><div id="today"></div><h3>Riwayat hari ini</h3><div id="history"></div><h3>Rekap penjualan</h3><div id="recap"></div></section>
 <section><h3>Profil warung</h3>
 <input id="shop" placeholder="Nama warung" onchange="saveShop()"><input id="addr" placeholder="Alamat" onchange="saveShop()"><input id="foot" placeholder="Tulisan bawah struk" onchange="saveShop()">
 <h3>Printer Bluetooth</h3><div class="row"><span id="printerName"></span><button onclick="pickPrinter()">Ganti printer</button></div>
 <button onclick="reprint()">Cetak ulang struk terakhir</button>
-<h3>Backup data</h3><button onclick="backup()">Backup ke file</button>
+<h3>Backup data</h3><button onclick="backup()">☁️ Backup ke Google Drive / file</button><small>Pilih Drive di menu ☰ pada layar simpan.</small>
 <label><br>Restore dari file backup<input type="file" accept=".json,application/json" onchange="restore(this)"></label></section>
 <div id="edit"><h3>Edit struk</h3><textarea id="text"></textarea><button class="main" onclick="printText()">Cetak</button><button onclick="$('edit').style.display='none'">Batal</button></div>
 <div id="picker"><h3>Pilih printer (cukup sekali)</h3><div id="devices"></div><button onclick="closePicker()">Batal</button></div>
@@ -91,8 +102,8 @@ function render(){
   $('manage').innerHTML=products.map((p,i)=>`<div class="row"><span>${esc(p.name)}</span><span style="flex:1"></span><button onclick="edit(${i})">Ubah</button><button onclick="del(${i})">Hapus</button></div>`).join('');
   $('total').textContent=rp(cart.reduce((s,c)=>s+c.price*c.qty,0));
   $('printerName').textContent=printer?printer.name:'Belum ada printer';
-  $('head').textContent=profile.name||'Kasir Warung';
-  save('kw2_cart',cart);recap();
+  $('head').textContent=profile.name||'WarPOS';
+  save('kw2_cart',cart);recap();filter();
 }
 function tap(i){const p=products[i],c=cart.find(x=>x.id===p.id);c?c.qty++:cart.push({id:p.id,name:p.name,price:p.price,cost:p.cost||0,qty:1});render()}
 function less(i){if(--cart[i].qty<1)cart.splice(i,1);render()}
@@ -101,9 +112,9 @@ function shrink(file){return new Promise(ok=>{
   if(!file)return ok('');
   const f=new FileReader();
   f.onload=()=>{const im=new Image();im.onload=()=>{
-    const s=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    const s=Math.min(1,560/Math.max(im.width,im.height)),c=document.createElement('canvas');
     c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    ok(c.toDataURL('image/jpeg',.7))};im.onerror=()=>ok('');im.src=f.result};
+    ok(c.toDataURL('image/jpeg',.82))};im.onerror=()=>ok('');im.src=f.result};
   f.readAsDataURL(file);
 })}
 async function addProduct(){
@@ -123,23 +134,32 @@ function receipt(items){
   const line='-'.repeat(32)+'\n';
   const mid=s=>' '.repeat(Math.max(0,(32-s.length)>>1))+s+'\n';
   const pair=(a,b)=>a+' '.repeat(Math.max(1,32-a.length-b.length))+b+'\n';
-  let t=mid((profile.name||'Kasir Warung').slice(0,32))+(profile.address?mid(profile.address.slice(0,32)):'')+mid(new Date().toLocaleString('id-ID'))+line;
+  let t=mid((profile.name||'WarPOS').slice(0,32))+(profile.address?mid(profile.address.slice(0,32)):'')+mid(new Date().toLocaleString('id-ID'))+line;
   for(const c of items)t+=c.name.slice(0,32)+'\n'+pair(c.qty+' x '+rp(c.price),rp(c.price*c.qty));
   return t+line+pair('TOTAL',rp(sum(items)))+line+mid((profile.message||'Terima kasih').slice(0,32));
 }
 const encode=t=>btoa(String.fromCharCode(...new TextEncoder().encode('\x1b@'+t+'\n\n\n\n')));
-const profit=items=>items.reduce((s,c)=>s+(c.cost?(c.price-c.cost)*c.qty:0),0);
+const cost=items=>items.reduce((s,c)=>s+(c.cost||0)*c.qty,0);
+const gross=items=>items.reduce((s,c)=>s+(c.cost?(c.price-c.cost)*c.qty:0),0);
+const date=(t,o)=>new Date(t).toLocaleDateString('id-ID',o);
+const trx=s=>`<div class="row"><span>${new Date(s.t).toLocaleTimeString('id-ID')}<br><small>${s.items.map(c=>esc(c.name)+' × '+c.qty).join(', ')}</small></span><b>${rp(sum(s.items))}</b></div>`;
+const stat=(label,list)=>{const i=list.flatMap(s=>s.items);return `<div class="stat"><small>${label} · ${list.length} transaksi</small><h2>${rp(sum(i))}</h2>Laba kotor <b>${rp(gross(i))}</b></div>`};
+const group=(list,o)=>{const g={};for(const s of list)(g[date(s.t,o)]??=[]).push(s);return Object.entries(g).reverse()};
 function recap(){
-  const now=new Date().toDateString(),list=sales.filter(s=>new Date(s.t).toDateString()===now),items=list.flatMap(s=>s.items);
-  $('today').innerHTML=`<div class="row"><span>Penjualan hari ini<br><b>${rp(sum(items))}</b></span><span>Keuntungan<br><b>${rp(profit(items))}</b></span><span>Transaksi<br><b>${list.length}</b></span></div>`+(items.some(c=>!c.cost)?'<small>Barang tanpa harga modal tidak dihitung untungnya.</small>':'');
-  $('history').innerHTML=list.slice().reverse().map(s=>`<div class="row"><span>${new Date(s.t).toLocaleTimeString('id-ID')}<br><small>${s.items.map(c=>esc(c.name)+' × '+c.qty).join(', ')}</small></span><b>${rp(sum(s.items))}</b></div>`).join('')||'Belum ada penjualan hari ini.';
-  const days={};
-  for(const s of sales){
-    const d=days[new Date(s.t).toLocaleDateString('id-ID')]??={total:0,n:0,items:{}};
-    d.total+=sum(s.items);d.n++;
-    for(const c of s.items)d.items[c.name]=(d.items[c.name]||0)+c.qty;
-  }
-  $('recap').innerHTML=Object.entries(days).reverse().slice(0,14).map(([day,d])=>`<p><b>${day}: ${rp(d.total)}</b> (${d.n} transaksi)<br>${Object.entries(d.items).sort((a,b)=>b[1]-a[1]).map(([n,q])=>esc(n)+' × '+q).join('<br>')}</p>`).join('')||'Belum ada penjualan.';
+  const full={day:'numeric',month:'long',year:'numeric'},today=date(Date.now(),full);
+  const list=sales.filter(s=>date(s.t,full)===today);
+  $('today').innerHTML=stat(today,list)+(sales.some(s=>s.items.some(c=>!c.cost))?'<small>Barang tanpa harga modal tidak dihitung labanya.</small>':'');
+  $('history').innerHTML=list.slice().reverse().map(trx).join('')||'Belum ada penjualan hari ini.';
+  $('recap').innerHTML=[['Harian',full],['Bulanan',{month:'long',year:'numeric'}],['Tahunan',{year:'numeric'}]].map(([name,o])=>`<details><summary>${name}</summary>${group(sales,o).slice(0,31).map(([k,l])=>stat(k,l)+(name==='Harian'?l.slice().reverse().map(trx).join(''):'')).join('')||'Belum ada data.'}</details>`).join('');
+}
+function noReceipt(){
+  if(busy||!cart.length)return;
+  if(!confirm('Simpan penjualan '+rp(sum(cart))+' tanpa struk?'))return;
+  sales.push({t:Date.now(),items:cart.map(c=>({...c}))});save('kw2_sales',sales);cart=[];render();
+}
+function filter(){
+  const q=$('find').value.toLowerCase();
+  [...$('grid').children].forEach((el,i)=>el.style.display=products[i]&&!products[i].name.toLowerCase().includes(q)?'none':'');
 }
 function backup(){AndroidPrinter.saveBackup(JSON.stringify({products,profile,sales}))}
 function restore(input){
@@ -184,7 +204,8 @@ function onPrinted(mode){
 }
 function onError(text){job=null;setBusy(false);alert(text)}
 $('shop').value=profile.name||'';$('foot').value=profile.message||'';$('addr').value=profile.address||'';page(0);
-$('splashName').textContent=profile.name||'Kasir Warung';
+$('splashName').textContent=profile.name||'WarPOS';
 $('grid').classList.add('wait');
-setTimeout(()=>{$('splash').classList.add('out');setTimeout(()=>$('grid').classList.remove('wait'),600)},1800);
+let pct=0;const timer=setInterval(()=>{$('pct').textContent=(++pct)+'%';
+  if(pct<100)return;clearInterval(timer);$('splash').classList.add('out');setTimeout(()=>$('grid').classList.remove('wait'),600)},35);
 </script></body></html>
