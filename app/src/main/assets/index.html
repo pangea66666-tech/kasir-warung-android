@@ -61,18 +61,30 @@ footer{border-radius:20px 20px 0 0}footer .alt{width:100%;margin-top:6px;backgro
 .stat{background:linear-gradient(135deg,#0754c4,#18a0fb);color:#fff;border-radius:18px;padding:14px 16px;margin:10px 0}.stat h2{margin:4px 0}
 body{padding-top:190px}#shift{width:100%;margin-top:8px;background:#fff;border:0;border-radius:12px;padding:8px}
 nav{background:#fff;border-radius:16px;padding:4px}nav button,nav button.on{color:#3f4650}nav button.on{background:#e8eaed}
+/* tambahan: tanggal, foto warung, teks loading, batal ubah */
+#top{display:flex;align-items:center;gap:8px;text-align:left}
+#avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#fff;flex:none}
+#head{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
+#avatar:not([hidden])+#head{text-align:left}
+#today-date{flex:none;align-self:flex-start;font-size:12px;font-weight:600;white-space:nowrap}
+#loading{margin-top:10px;color:#6b7687;font-size:12px;min-height:18px}
+#cancelEdit{width:100%;margin-top:8px}
+#photoPreview{display:block;width:140px;height:140px;border-radius:50%;object-fit:cover;margin:8px auto}
+#removePhoto{width:100%;margin-bottom:8px}
+[hidden]{display:none!important}
 </style></head><body>
-<div id="splash"><i></i><i></i><div id="logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='🛒'"></div><h2 id="splashName">WarPOS</h2><div id="bar"><b></b></div><small id="pct">0%</small></div>
-<header><div id="head">WarPOS</div><button id="shift" onclick="shift()"></button><nav>
+<div id="splash"><i></i><i></i><div id="logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='🛒'"></div><h2 id="splashName">WarPOS</h2><div id="bar"><b></b></div><small id="pct">0%</small><div id="loading">Memulai aplikasi…</div></div>
+<header><div id="top"><img id="avatar" alt="" hidden><div id="head">WarPOS</div><span id="today-date"></span></div><button id="shift" onclick="shift()"></button><nav>
 <button onclick="page(0)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5v14M6 5v14M10 5v14M12.5 5v14M16 5v14M18 5v14M21 5v14"/></svg><br>Kasir</button><button onclick="page(1)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="11" r="7"/><circle cx="12" cy="11" r="3.5"/><path d="M2 20h20"/></svg><br>Produk</button><button onclick="page(2)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20h16M7 17v-6M12 17V5M17 17v-9"/></svg><br>Penjualan</button><button onclick="page(3)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><br>Pengaturan</button></nav></header>
 <section><input id="find" type="search" placeholder="🔍 Cari produk" oninput="filter()"><div id="grid"></div><div id="cart"></div>
 <footer><div class="row"><span id="msg">Total</span><b id="total"></b></div><button class="main" id="go" onclick="checkout()">Cetak Struk</button><button class="alt" onclick="noReceipt()">Simpan tanpa struk</button></footer></section>
 <section><h3 id="formTitle">Tambah produk</h3>
-<input id="name" placeholder="Nama produk"><input id="price" inputmode="numeric" placeholder="Harga jual"><input id="cost" inputmode="numeric" placeholder="Harga modal (untuk hitung untung)">
+<input id="name" placeholder="Nama produk"><input id="price" inputmode="numeric" placeholder="Harga jual" oninput="formatPrice(this)"><input id="cost" inputmode="numeric" placeholder="Harga modal (untuk hitung untung)" oninput="formatPrice(this)">
 <label>Gambar (opsional)<input id="pic" type="file" accept="image/*"></label>
-<button class="main" onclick="addProduct()">Simpan produk</button><div id="manage"></div></section>
+<button class="main" onclick="addProduct()">Simpan produk</button><button id="cancelEdit" onclick="cancelEdit()" hidden>Batal ubah</button><div id="manage"></div></section>
 <section><div id="today"></div><h3>Riwayat penjualan</h3><div id="history"></div></section>
 <section><h3>Profil warung</h3>
+<img id="photoPreview" alt="Foto warung" hidden><label>Foto profil warung<input type="file" accept="image/*" onchange="setPhoto(this)"></label><button id="removePhoto" onclick="removePhoto()" hidden>Hapus foto</button>
 <input id="shop" placeholder="Nama warung" onchange="saveShop()"><input id="addr" placeholder="Alamat" onchange="saveShop()"><input id="foot" placeholder="Tulisan bawah struk" onchange="saveShop()">
 <h3>Printer Bluetooth</h3><div class="row"><span id="printerName"></span><button onclick="pickPrinter()">Ganti printer</button></div>
 <button onclick="reprint()">Cetak ulang struk terakhir</button>
@@ -90,13 +102,67 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let products=load('kw2_products',[]),profile=load('kw2_profile',{}),printer=load('kw_printer',null),cart=load('kw2_cart',[]),job=null,busy=false,sales=load('kw2_sales',[]);
 
 let editing=null;
+// harga otomatis pakai titik ribuan (5000 -> 5.000)
+function thousands(v){const d=String(v).replace(/\D/g,'').replace(/^0+(?=\d)/,'');return d.replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
+function formatPrice(el){
+  const after=el.value.slice(el.selectionStart).replace(/\D/g,'').length;
+  el.value=thousands(el.value);
+  let pos=el.value.length,n=0;
+  while(pos>0&&n<after)if(/\d/.test(el.value[--pos]))n++;
+  el.setSelectionRange(pos,pos);
+}
+function cancelEdit(){
+  editing=null;$('formTitle').textContent='Tambah produk';
+  $('name').value=$('price').value=$('cost').value=$('pic').value='';$('cancelEdit').hidden=true;
+}
+// tanggal di pojok kanan atas
+function showDate(){$('today-date').textContent=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}
+// foto profil warung (disimpan sampai 1024px, kualitas tinggi)
+function showPhoto(){
+  for(const id of ['avatar','photoPreview']){const el=$(id);el.hidden=!profile.photo;if(profile.photo&&el.getAttribute('src')!==profile.photo)el.src=profile.photo}
+  $('removePhoto').hidden=!profile.photo;
+}
+function setPhoto(input){
+  const file=input.files[0];input.value='';
+  if(!file)return;
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{
+    const side=Math.min(im.width,im.height),size=Math.min(1024,side),c=document.createElement('canvas');
+    c.width=c.height=size;
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,size,size);x.imageSmoothingQuality='high';
+    x.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,0,0,size,size);
+    URL.revokeObjectURL(url);
+    const old=profile.photo;profile.photo=c.toDataURL('image/jpeg',.95);
+    try{save('kw2_profile',profile)}catch(e){profile.photo=old;alert('Memori penuh, foto tidak tersimpan.')}
+    render();
+  };
+  im.onerror=()=>{URL.revokeObjectURL(url);alert('Gambar tidak bisa dibaca')};
+  im.src=url;
+}
+function removePhoto(){if(confirm('Hapus foto warung?')){delete profile.photo;save('kw2_profile',profile);render()}}
+// suara bel toko jadul (dibuat langsung, tanpa file audio)
+let ac=null;
+function audio(){try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
+function bell(){
+  if(!audio())return;
+  for(const delay of [0,.18,.42]){
+    const t=ac.currentTime+delay;
+    for(const [freq,vol,len] of [[2093,.22,1.3],[2637,.12,1],[4186,.07,.6],[5650,.04,.35]]){
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.frequency.value=freq;
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len);
+    }
+  }
+}
+const steps=['Memulai aplikasi…','Memuat data produk…','Memuat riwayat penjualan…','Menyiapkan profil warung…','Memeriksa printer…','Sinkronisasi laporan…','Hampir siap…'];
 function page(n){
   document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('on',i===n));
   document.querySelectorAll('nav button').forEach((s,i)=>s.classList.toggle('on',i===n));
   scrollTo(0,0);render();
 }
 function edit(i){
-  const p=products[i];editing=p.id;$('name').value=p.name;$('price').value=p.price;$('cost').value=p.cost||'';
+  const p=products[i];editing=p.id;$('name').value=p.name;$('price').value=thousands(p.price);$('cost').value=thousands(p.cost||'');$('pic').value='';$('cancelEdit').hidden=false;
   $('formTitle').textContent='Ubah '+p.name;scrollTo(0,0);
 }
 function render(){
@@ -107,6 +173,7 @@ function render(){
   $('printerName').textContent=printer?printer.name:'Belum ada printer';
   $('head').textContent=profile.name||'WarPOS';
   save('kw2_cart',cart);recap();filter();
+  $('cancelEdit').hidden=!editing;showPhoto();
 }
 function tap(i){const p=products[i],c=cart.find(x=>x.id===p.id);c?c.qty++:cart.push({id:p.id,name:p.name,price:p.price,cost:p.cost||0,qty:1});render()}
 function less(i){if(--cart[i].qty<1)cart.splice(i,1);render()}
@@ -129,7 +196,7 @@ async function addProduct(){
   editing=null;$('formTitle').textContent='Tambah produk';$('cost').value='';save('kw2_products',products);
   $('name').value=$('price').value='';render();
 }
-function del(i){if(confirm('Hapus '+products[i].name+'?')){products.splice(i,1);save('kw2_products',products);render()}}
+function del(i){if(confirm('Hapus '+products[i].name+'?')){if(products[i].id===editing)cancelEdit();products.splice(i,1);save('kw2_products',products);render()}}
 function saveShop(){profile.name=$('shop').value.trim();profile.message=$('foot').value.trim();profile.address=$('addr').value.trim();save('kw2_profile',profile);render()}
 
 const sum=items=>items.reduce((s,c)=>s+c.price*c.qty,0);
@@ -156,8 +223,9 @@ function recap(){
   $('history').innerHTML=Object.values(g).reverse().map(l=>`<h3>${date(l[0].day||l[0].t,{day:'numeric',month:'long',year:'numeric'})}</h3>${stat('Total',l)}${l.slice().reverse().map(trx).join('')}`).join('')||'Belum ada penjualan.';
 }
 function shift(){
+  audio();
   if(day){if(!confirm('Anda yakin ingin menutup warung?'))return;day=null}else day={open:Date.now()};
-  save('kw2_day',day);render();if(!day)driveBackup();
+  save('kw2_day',day);bell();render();if(!day)driveBackup();
 }
 const closed=()=>{if(day)return false;alert('Tekan Buka Warung dulu.');return true};
 function info(t){$('driveInfo').textContent=t||(drive.last?'Terakhir berhasil: '+date(drive.last)+' '+hm(drive.last):'Belum pernah berhasil.')}
@@ -224,8 +292,8 @@ function onPrinted(mode){
 }
 function onError(text){job=null;setBusy(false);alert(text)}
 $('shop').value=profile.name||'';$('foot').value=profile.message||'';$('addr').value=profile.address||'';$('drive').value=drive.url;info();page(0);driveBackup();
-$('splashName').textContent=profile.name||'WarPOS';
+$('splashName').textContent=profile.name||'WarPOS';showDate();setInterval(showDate,60000);
 $('grid').classList.add('wait');
-let pct=0;const timer=setInterval(()=>{$('pct').textContent=(++pct)+'%';
+let pct=0;const timer=setInterval(()=>{$('pct').textContent=(++pct)+'%';$('loading').textContent=steps[Math.min(steps.length-1,Math.floor(pct*steps.length/100))];
   if(pct<100)return;clearInterval(timer);$('splash').classList.add('out');setTimeout(()=>$('grid').classList.remove('wait'),600)},35);
 </script></body></html>
