@@ -59,22 +59,25 @@ button:active{transform:scale(.95)}
 .main{border-radius:14px;background:linear-gradient(135deg,#0754c4,#18a0fb);box-shadow:0 6px 16px #0a6cdc44}
 footer{border-radius:20px 20px 0 0}footer .alt{width:100%;margin-top:6px;background:#eaf3ff;border:0;border-radius:14px;padding:10px}
 .stat{background:linear-gradient(135deg,#0754c4,#18a0fb);color:#fff;border-radius:18px;padding:14px 16px;margin:10px 0}.stat h2{margin:4px 0}
+body{padding-top:190px}#shift{width:100%;margin-top:8px;background:#fff;border:0;border-radius:12px;padding:8px}
+nav{background:#fff;border-radius:16px;padding:4px}nav button,nav button.on{color:#3f4650}nav button.on{background:#e8eaed}
 </style></head><body>
 <div id="splash"><i></i><i></i><div id="logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='🛒'"></div><h2 id="splashName">WarPOS</h2><div id="bar"><b></b></div><small id="pct">0%</small></div>
-<header><div id="head">WarPOS</div><nav>
-<button onclick="page(0)">🛒<br>Kasir</button><button onclick="page(1)">📦<br>Produk</button><button onclick="page(2)">📊<br>Penjualan</button><button onclick="page(3)">⚙️<br>Pengaturan</button></nav></header>
+<header><div id="head">WarPOS</div><button id="shift" onclick="shift()"></button><nav>
+<button onclick="page(0)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5v14M6 5v14M10 5v14M12.5 5v14M16 5v14M18 5v14M21 5v14"/></svg><br>Kasir</button><button onclick="page(1)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="11" r="7"/><circle cx="12" cy="11" r="3.5"/><path d="M2 20h20"/></svg><br>Produk</button><button onclick="page(2)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20h16M7 17v-6M12 17V5M17 17v-9"/></svg><br>Penjualan</button><button onclick="page(3)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><br>Pengaturan</button></nav></header>
 <section><input id="find" type="search" placeholder="🔍 Cari produk" oninput="filter()"><div id="grid"></div><div id="cart"></div>
 <footer><div class="row"><span id="msg">Total</span><b id="total"></b></div><button class="main" id="go" onclick="checkout()">Cetak Struk</button><button class="alt" onclick="noReceipt()">Simpan tanpa struk</button></footer></section>
 <section><h3 id="formTitle">Tambah produk</h3>
 <input id="name" placeholder="Nama produk"><input id="price" inputmode="numeric" placeholder="Harga jual"><input id="cost" inputmode="numeric" placeholder="Harga modal (untuk hitung untung)">
 <label>Gambar (opsional)<input id="pic" type="file" accept="image/*"></label>
 <button class="main" onclick="addProduct()">Simpan produk</button><div id="manage"></div></section>
-<section><div id="today"></div><h3>Riwayat hari ini</h3><div id="history"></div><h3>Rekap penjualan</h3><div id="recap"></div></section>
+<section><div id="today"></div><h3>Riwayat penjualan</h3><div id="history"></div></section>
 <section><h3>Profil warung</h3>
 <input id="shop" placeholder="Nama warung" onchange="saveShop()"><input id="addr" placeholder="Alamat" onchange="saveShop()"><input id="foot" placeholder="Tulisan bawah struk" onchange="saveShop()">
 <h3>Printer Bluetooth</h3><div class="row"><span id="printerName"></span><button onclick="pickPrinter()">Ganti printer</button></div>
 <button onclick="reprint()">Cetak ulang struk terakhir</button>
-<h3>Backup data</h3><button onclick="backup()">☁️ Backup ke Google Drive / file</button><small>Pilih Drive di menu ☰ pada layar simpan.</small>
+<h3>Backup otomatis ke Drive</h3><input id="drive" placeholder="Tempel link Apps Script" onchange="setDrive()">
+<button onclick="driveBackup()">Backup sekarang</button><small id="driveInfo"></small><h3>Backup data</h3><button onclick="backup()">☁️ Backup ke Google Drive / file</button><small>Pilih Drive di menu ☰ pada layar simpan.</small>
 <label><br>Restore dari file backup<input type="file" accept=".json,application/json" onchange="restore(this)"></label></section>
 <div id="edit"><h3>Edit struk</h3><textarea id="text"></textarea><button class="main" onclick="printText()">Cetak</button><button onclick="$('edit').style.display='none'">Batal</button></div>
 <div id="picker"><h3>Pilih printer (cukup sekali)</h3><div id="devices"></div><button onclick="closePicker()">Batal</button></div>
@@ -142,20 +145,37 @@ const encode=t=>btoa(String.fromCharCode(...new TextEncoder().encode('\x1b@'+t+'
 const cost=items=>items.reduce((s,c)=>s+(c.cost||0)*c.qty,0);
 const gross=items=>items.reduce((s,c)=>s+(c.cost?(c.price-c.cost)*c.qty:0),0);
 const date=(t,o)=>new Date(t).toLocaleDateString('id-ID',o);
-const trx=s=>`<div class="row"><span>${new Date(s.t).toLocaleTimeString('id-ID')}<br><small>${s.items.map(c=>esc(c.name)+' × '+c.qty).join(', ')}</small></span><b>${rp(sum(s.items))}</b></div>`;
+const hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+const trx=s=>`<div class="row"><span>${hm(s.t)}<br><small>${s.items.map(c=>esc(c.name)+' × '+c.qty).join(', ')}</small></span><b>${rp(sum(s.items))}</b></div>`;
 const stat=(label,list)=>{const i=list.flatMap(s=>s.items);return `<div class="stat"><small>${label} · ${list.length} transaksi</small><h2>${rp(sum(i))}</h2>Laba kotor <b>${rp(gross(i))}</b></div>`};
-const group=(list,o)=>{const g={};for(const s of list)(g[date(s.t,o)]??=[]).push(s);return Object.entries(g).reverse()};
+let day=load('kw2_day',null),drive=load('kw2_drive',{url:'',last:0}),sending=false;
 function recap(){
-  const full={day:'numeric',month:'long',year:'numeric'},today=date(Date.now(),full);
-  const list=sales.filter(s=>date(s.t,full)===today);
-  $('today').innerHTML=stat(today,list)+(sales.some(s=>s.items.some(c=>!c.cost))?'<small>Barang tanpa harga modal tidak dihitung labanya.</small>':'');
-  $('history').innerHTML=list.slice().reverse().map(trx).join('')||'Belum ada penjualan hari ini.';
-  $('recap').innerHTML=[['Harian',full],['Bulanan',{month:'long',year:'numeric'}],['Tahunan',{year:'numeric'}]].map(([name,o])=>`<details><summary>${name}</summary>${group(sales,o).slice(0,31).map(([k,l])=>stat(k,l)+(name==='Harian'?l.slice().reverse().map(trx).join(''):'')).join('')||'Belum ada data.'}</details>`).join('');
+  $('shift').textContent=day?'🔴 Tutup Warung':'🟢 Buka Warung';
+  $('today').innerHTML=day?stat('Warung buka sejak '+hm(day.open),sales.filter(s=>s.day===day.open)):'<p>Warung sedang tutup.</p>';
+  const g={};for(const s of sales)(g[s.day||date(s.t)]??=[]).push(s);
+  $('history').innerHTML=Object.values(g).reverse().map(l=>`<h3>${date(l[0].day||l[0].t,{day:'numeric',month:'long',year:'numeric'})}</h3>${stat('Total',l)}${l.slice().reverse().map(trx).join('')}`).join('')||'Belum ada penjualan.';
+}
+function shift(){
+  if(day){if(!confirm('Anda yakin ingin menutup warung?'))return;day=null}else day={open:Date.now()};
+  save('kw2_day',day);render();if(!day)driveBackup();
+}
+const closed=()=>{if(day)return false;alert('Tekan Buka Warung dulu.');return true};
+function info(t){$('driveInfo').textContent=t||(drive.last?'Terakhir berhasil: '+date(drive.last)+' '+hm(drive.last):'Belum pernah berhasil.')}
+function setDrive(){drive={url:$('drive').value.trim(),last:0};save('kw2_drive',drive);info()}
+async function driveBackup(){
+  if(!drive.url||sending)return;
+  sending=true;info('Mengirim...');
+  try{
+    const res=await fetch(drive.url,{method:'POST',body:JSON.stringify({products,profile,sales})});
+    if((await res.text()).trim()!=='OK')throw 0;
+    drive.last=Date.now();save('kw2_drive',drive);info();
+  }catch(e){info('Backup gagal, cek internet dan link.')}
+  sending=false;
 }
 function noReceipt(){
-  if(busy||!cart.length)return;
+  if(busy||!cart.length||closed())return;
   if(!confirm('Simpan penjualan '+rp(sum(cart))+' tanpa struk?'))return;
-  sales.push({t:Date.now(),items:cart.map(c=>({...c}))});save('kw2_sales',sales);cart=[];render();
+  sales.push({t:Date.now(),day:day.open,items:cart.map(c=>({...c}))});save('kw2_sales',sales);driveBackup();cart=[];render();
 }
 function filter(){
   const q=$('find').value.toLowerCase();
@@ -182,7 +202,7 @@ function send(){
 function checkout(){
   if(busy)return;
   if(!cart.length)return alert('Tap produk dulu');
-  $('text').value=receipt(cart);$('edit').style.display='block';
+  if(closed())return;$('text').value=receipt(cart);$('edit').style.display='block';
 }
 function printText(){
   $('edit').style.display='none';
@@ -199,11 +219,11 @@ function onDevice(name,address,mode){
 function onPrinted(mode){
   printer.mode=mode;save('kw_printer',printer);
   save('kw_last',job.data);
-  if(job.fromCart){sales.push({t:Date.now(),items:job.items});save('kw2_sales',sales);cart=[]}
+  if(job.fromCart){sales.push({t:Date.now(),day:day?.open,items:job.items});save('kw2_sales',sales);driveBackup();cart=[]}
   job=null;setBusy(false);render();
 }
 function onError(text){job=null;setBusy(false);alert(text)}
-$('shop').value=profile.name||'';$('foot').value=profile.message||'';$('addr').value=profile.address||'';page(0);
+$('shop').value=profile.name||'';$('foot').value=profile.message||'';$('addr').value=profile.address||'';$('drive').value=drive.url;info();page(0);driveBackup();
 $('splashName').textContent=profile.name||'WarPOS';
 $('grid').classList.add('wait');
 let pct=0;const timer=setInterval(()=>{$('pct').textContent=(++pct)+'%';
