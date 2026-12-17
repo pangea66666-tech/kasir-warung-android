@@ -31,7 +31,25 @@ footer{box-shadow:0 -2px 10px #0001;border:0}footer .row{padding:0}
 body{padding-top:128px}header{padding:10px 8px 6px;z-index:4}nav{display:flex;gap:4px;margin-top:8px}
 nav button{flex:1;padding:6px 0;font-size:12px;background:none;border:0;color:#fff}nav button.on{background:#fff;color:#0a6cdc}
 section{display:none}section.on{display:block}
+#splash{position:fixed;inset:0;z-index:20;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:opacity .5s,transform .5s}
+#splash.out{opacity:0;transform:scale(1.06);pointer-events:none}
+#splash i{position:absolute;width:260px;height:260px;border-radius:50%;background:#0a6cdc1a;top:-90px;left:-90px;animation:drift 2s ease-out both}
+#splash i+i{top:auto;left:auto;bottom:-90px;right:-90px}
+#logo{width:110px;height:110px;border-radius:26px;box-shadow:0 8px 24px #0a6cdc33;display:flex;align-items:center;justify-content:center;font-size:60px;overflow:hidden;animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+#logo img{width:100%;height:100%;object-fit:contain}
+#splash h2{color:#0a6cdc;animation:up .6s .35s ease-out both}
+#bar{width:180px;height:5px;border-radius:5px;background:#dbe3ef;overflow:hidden}
+#bar b{display:block;height:100%;background:#0a6cdc;transform-origin:left;animation:fill 1.4s .3s ease-in-out both}
+section.on{animation:up .3s ease-out}
+#grid.wait button{color:transparent;background:linear-gradient(100deg,#e6ebf3 40%,#f6f8fb 50%,#e6ebf3 60%) 0/200% 100%;animation:shine .8s linear infinite}
+#grid.wait button *{visibility:hidden}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+@keyframes drift{from{opacity:0;transform:scale(.5)}}
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes shine{to{background-position:-200% 0}}
 </style></head><body>
+<div id="splash"><i></i><i></i><div id="logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='🛒'"></div><h2 id="splashName">Kasir Warung</h2><div id="bar"><b></b></div></div>
 <header><div id="head">Kasir Warung</div><nav>
 <button onclick="page(0)">🛒<br>Kasir</button><button onclick="page(1)">📦<br>Produk</button><button onclick="page(2)">📊<br>Laporan</button><button onclick="page(3)">⚙️<br>Pengaturan</button></nav></header>
 <section><div id="grid"></div><div id="cart"></div>
@@ -166,4 +184,7 @@ function onPrinted(mode){
 }
 function onError(text){job=null;setBusy(false);alert(text)}
 $('shop').value=profile.name||'';$('foot').value=profile.message||'';$('addr').value=profile.address||'';page(0);
+$('splashName').textContent=profile.name||'Kasir Warung';
+$('grid').classList.add('wait');
+setTimeout(()=>{$('splash').classList.add('out');setTimeout(()=>$('grid').classList.remove('wait'),600)},1800);
 </script></body></html>
