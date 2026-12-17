@@ -2,6 +2,11 @@ package id.warung.kasir;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.webkit.ValueCallback;
+import android.widget.Toast;
+import java.io.OutputStream;
 import android.bluetooth.*;
 import android.bluetooth.le.*;
 import android.content.pm.PackageManager;
@@ -22,6 +27,8 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private static final UUID SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private WebView web;
+    private ValueCallback<Uri[]> picker;
+    private String backupData;
     private BluetoothAdapter adapter;
     private BluetoothSocket socket;
     private BluetoothGatt gatt;
@@ -40,7 +47,18 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (picker != null) picker.onReceiveValue(null);
+                picker = cb;
+                String[] types = p.getAcceptTypes();
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType(types.length > 0 && types[0].startsWith("image") ? "image/*" : "*/*");
+                try { startActivityForResult(i, 2); }
+                catch (Exception e) { picker = null; return false; }
+                return true;
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "AndroidPrinter");
         FrameLayout root = new FrameLayout(this);
         root.setFitsSystemWindows(true);
@@ -49,6 +67,19 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
         if (Build.VERSION.SDK_INT >= 31) requestPermissions(new String[]{Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT}, 1);
         else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+    }
+
+    @Override protected void onActivityResult(int req, int result, Intent data) {
+        if (req == 2 && picker != null) {
+            picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            picker = null;
+        }
+        if (req == 3 && result == RESULT_OK && data != null && backupData != null) {
+            try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                out.write(backupData.getBytes("UTF-8"));
+                Toast.makeText(this, "Backup tersimpan", Toast.LENGTH_LONG).show();
+            } catch (Exception e) { Toast.makeText(this, "Backup gagal", Toast.LENGTH_LONG).show(); }
+        }
     }
 
     private void js(String code) { main.post(() -> web.evaluateJavascript(code, null)); }
@@ -68,6 +99,16 @@ public class MainActivity extends Activity {
     };
 
     private class Bridge {
+        @JavascriptInterface public void saveBackup(String json) {
+            main.post(() -> {
+                backupData = json;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, "backup-kasir-" + System.currentTimeMillis() + ".json");
+                startActivityForResult(i, 3);
+            });
+        }
+
         @JavascriptInterface public void findPrinters() {
             main.post(() -> {
                 try {

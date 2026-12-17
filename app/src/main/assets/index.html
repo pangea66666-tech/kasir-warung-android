@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kasir Warung</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 body{margin:0;padding:14px 14px 130px;font:16px system-ui;background:#f5f5f7;color:#222}
 input,button{font:inherit;box-sizing:border-box;border-radius:10px;padding:12px;border:1px solid #ddd}
@@ -9,19 +10,43 @@ input{width:100%;margin-bottom:8px}button{background:#fff}.main{background:#8b1e
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px 0}
 details{margin-top:18px}summary{padding:10px 0}
 footer{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:10px 14px;border-top:1px solid #ddd}
-#picker{display:none;position:fixed;inset:0;background:#f5f5f7;overflow:auto;padding:14px}
+#grid img{width:100%;height:90px;object-fit:cover;border-radius:8px}textarea{width:100%;height:55vh;font:13px monospace;box-sizing:border-box}
+#edit,#picker{display:none;position:fixed;inset:0;background:#f5f5f7;overflow:auto;padding:14px}
+#edit{position:fixed;inset:0;background:#f5f5f7;overflow:auto;padding:14px}
+#edit button{margin-bottom:8px;width:100%}
 #picker button{width:100%;margin-bottom:8px;text-align:left}
+/* tema biru */
+body{font-family:'Nunito Sans','Nunito',Roboto,sans-serif;background:#f3f6fb;color:#2e3a4d;padding-top:70px}
+header{position:fixed;top:0;left:0;right:0;background:#0a6cdc;color:#fff;padding:18px 16px;font-size:20px;font-weight:800;box-shadow:0 2px 8px #0003}
+input,button{border-color:#dbe3ef;border-radius:8px}
+button{color:#0a6cdc;font-weight:700}
+.main{background:#0a6cdc;color:#fff}
+#grid button{background:#fff;border:0;box-shadow:0 1px 6px #31353b1f;border-radius:12px;color:#2e3a4d;padding:8px}
+#grid b+br{display:none}#grid button b{display:block;font-weight:600}
+#grid button{font-weight:800}
+.row,details{background:#fff;border-radius:10px;padding:8px 12px}
+details{margin-top:12px}summary{font-weight:800}
+footer{box-shadow:0 -2px 10px #0001;border:0}footer .row{padding:0}
+#edit,#picker{background:#f3f6fb;z-index:5}
 </style></head><body>
+<header id="head">Kasir Warung</header>
 <div id="grid"></div>
 <div id="cart"></div>
 <details><summary>Tambah / hapus produk</summary>
 <input id="name" placeholder="Nama produk"><input id="price" inputmode="numeric" placeholder="Harga">
+<label>Gambar (opsional)<input id="pic" type="file" accept="image/*"></label>
 <button class="main" onclick="addProduct()">Simpan produk</button><div id="manage"></div></details>
 <details><summary>Pengaturan</summary>
 <input id="shop" placeholder="Nama warung" onchange="saveShop()">
+<input id="foot" placeholder="Pesan bawah struk" onchange="saveShop()">
 <div class="row"><span id="printerName"></span><button onclick="pickPrinter()">Ganti printer</button></div>
 <button onclick="reprint()">Cetak ulang struk terakhir</button></details>
+<details><summary>Rekap penjualan</summary><div id="recap"></div></details>
+<details><summary>Backup data</summary>
+<button onclick="backup()">Backup ke file</button>
+<label><br>Restore dari file backup<input type="file" accept=".json,application/json" onchange="restore(this)"></label></details>
 <footer><div class="row"><span id="msg">Total</span><b id="total"></b></div><button class="main" id="go" onclick="checkout()">Cetak Struk</button></footer>
+<div id="edit"><h3>Edit struk</h3><textarea id="text"></textarea><button class="main" onclick="printText()">Cetak</button><button onclick="$('edit').style.display='none'">Batal</button></div>
 <div id="picker"><h3>Pilih printer (cukup sekali)</h3><div id="devices"></div><button onclick="closePicker()">Batal</button></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -29,34 +54,69 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-let products=load('kw2_products',[]),profile=load('kw2_profile',{}),printer=load('kw_printer',null),cart=load('kw2_cart',[]),job=null,busy=false;
+let products=load('kw2_products',[]),profile=load('kw2_profile',{}),printer=load('kw_printer',null),cart=load('kw2_cart',[]),job=null,busy=false,sales=load('kw2_sales',[]);
 
 function render(){
-  $('grid').innerHTML=products.map((p,i)=>`<button onclick="tap(${i})"><b>${esc(p.name)}</b><br>${rp(p.price)}</button>`).join('')||'Belum ada produk. Tambah di bawah.';
-  $('cart').innerHTML=cart.map((c,i)=>`<div class="row"><span>${c.qty} × ${esc(c.name)}</span><button onclick="less(${i})">−</button></div>`).join('');
+  $('grid').innerHTML=products.map((p,i)=>`<button onclick="tap(${i})">${p.img?`<img src="${esc(p.img)}"><br>`:''}<b>${esc(p.name)}</b><br>${rp(p.price)}</button>`).join('')||'Belum ada produk. Tambah di bawah.';
+  $('cart').innerHTML=cart.map((c,i)=>`<div class="row"><span style="flex:1">${esc(c.name)}</span><button onclick="less(${i})">−</button><b>${c.qty}</b><button onclick="more(${i})">+</button></div>`).join('');
   $('manage').innerHTML=products.map((p,i)=>`<div class="row"><span>${esc(p.name)}</span><button onclick="del(${i})">Hapus</button></div>`).join('');
   $('total').textContent=rp(cart.reduce((s,c)=>s+c.price*c.qty,0));
   $('printerName').textContent=printer?printer.name:'Belum ada printer';
-  save('kw2_cart',cart);
+  $('head').textContent=profile.name||'Kasir Warung';
+  save('kw2_cart',cart);recap();
 }
 function tap(i){const p=products[i],c=cart.find(x=>x.id===p.id);c?c.qty++:cart.push({id:p.id,name:p.name,price:p.price,qty:1});render()}
 function less(i){if(--cart[i].qty<1)cart.splice(i,1);render()}
-function addProduct(){
+function more(i){cart[i].qty++;render()}
+function shrink(file){return new Promise(ok=>{
+  if(!file)return ok('');
+  const f=new FileReader();
+  f.onload=()=>{const im=new Image();im.onload=()=>{
+    const s=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    ok(c.toDataURL('image/jpeg',.7))};im.onerror=()=>ok('');im.src=f.result};
+  f.readAsDataURL(file);
+})}
+async function addProduct(){
   const name=$('name').value.trim(),price=Number($('price').value.replace(/\D/g,''));
   if(!name||!price)return alert('Isi nama dan harga');
-  products.push({id:'p'+Date.now(),name,price});save('kw2_products',products);
+  const img=await shrink($('pic').files[0]);$('pic').value='';
+  products.push({id:'p'+Date.now(),name,price,img});save('kw2_products',products);
   $('name').value=$('price').value='';render();
 }
 function del(i){if(confirm('Hapus '+products[i].name+'?')){products.splice(i,1);save('kw2_products',products);render()}}
-function saveShop(){profile.name=$('shop').value.trim();save('kw2_profile',profile)}
+function saveShop(){profile.name=$('shop').value.trim();profile.message=$('foot').value.trim();save('kw2_profile',profile);render()}
 
+const sum=items=>items.reduce((s,c)=>s+c.price*c.qty,0);
 function receipt(items){
   const line='-'.repeat(32)+'\n';
+  const mid=s=>' '.repeat(Math.max(0,(32-s.length)>>1))+s+'\n';
   const pair=(a,b)=>a+' '.repeat(Math.max(1,32-a.length-b.length))+b+'\n';
-  let t='\x1b@\x1ba\x01'+(profile.name||'Kasir Warung').slice(0,32)+'\n'+new Date().toLocaleString('id-ID')+'\n'+line+'\x1ba\x00';
+  let t=mid((profile.name||'Kasir Warung').slice(0,32))+mid(new Date().toLocaleString('id-ID'))+line;
   for(const c of items)t+=c.name.slice(0,32)+'\n'+pair(c.qty+' x '+rp(c.price),rp(c.price*c.qty));
-  t+=line+pair('TOTAL',rp(items.reduce((s,c)=>s+c.price*c.qty,0)))+line+'\x1ba\x01'+(profile.message||'Terima kasih').slice(0,32)+'\n\n\n\n';
-  return btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+  return t+line+pair('TOTAL',rp(sum(items)))+line+mid((profile.message||'Terima kasih').slice(0,32));
+}
+const encode=t=>btoa(String.fromCharCode(...new TextEncoder().encode('\x1b@'+t+'\n\n\n\n')));
+function recap(){
+  const days={};
+  for(const s of sales){
+    const d=days[new Date(s.t).toLocaleDateString('id-ID')]??={total:0,n:0,items:{}};
+    d.total+=sum(s.items);d.n++;
+    for(const c of s.items)d.items[c.name]=(d.items[c.name]||0)+c.qty;
+  }
+  $('recap').innerHTML=Object.entries(days).reverse().slice(0,14).map(([day,d])=>`<p><b>${day}: ${rp(d.total)}</b> (${d.n} transaksi)<br>${Object.entries(d.items).sort((a,b)=>b[1]-a[1]).map(([n,q])=>esc(n)+' × '+q).join('<br>')}</p>`).join('')||'Belum ada penjualan.';
+}
+function backup(){AndroidPrinter.saveBackup(JSON.stringify({products,profile,sales}))}
+function restore(input){
+  const f=new FileReader();
+  f.onload=()=>{try{
+    const d=JSON.parse(f.result);
+    if(!Array.isArray(d.products)||!Array.isArray(d.sales))throw 0;
+    if(!confirm('Ganti semua data dengan isi backup?'))return;
+    save('kw2_products',d.products);save('kw2_profile',d.profile||{});save('kw2_sales',d.sales);save('kw2_cart',[]);location.reload();
+  }catch(e){alert('File backup tidak valid')}};
+  if(input.files[0])f.readAsText(input.files[0]);
+  input.value='';
 }
 function setBusy(b,text){busy=b;$('go').disabled=b;$('msg').textContent=text||'Total'}
 function send(){
@@ -67,7 +127,11 @@ function send(){
 function checkout(){
   if(busy)return;
   if(!cart.length)return alert('Tap produk dulu');
-  job={data:receipt(cart),fromCart:true};send();
+  $('text').value=receipt(cart);$('edit').style.display='block';
+}
+function printText(){
+  $('edit').style.display='none';
+  job={data:encode($('text').value),fromCart:true,items:cart.map(c=>({...c}))};send();
 }
 function reprint(){const d=load('kw_last',null);if(busy||!d)return;job={data:d,fromCart:false};send()}
 function pickPrinter(){$('devices').innerHTML='';$('picker').style.display='block';AndroidPrinter.findPrinters()}
@@ -80,9 +144,9 @@ function onDevice(name,address,mode){
 function onPrinted(mode){
   printer.mode=mode;save('kw_printer',printer);
   save('kw_last',job.data);
-  if(job.fromCart)cart=[];
+  if(job.fromCart){sales.push({t:Date.now(),items:job.items});save('kw2_sales',sales);cart=[]}
   job=null;setBusy(false);render();
 }
 function onError(text){job=null;setBusy(false);alert(text)}
-$('shop').value=profile.name||'';render();
+$('shop').value=profile.name||'';$('foot').value=profile.message||'';render();
 </script></body></html>
