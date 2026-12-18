@@ -59,7 +59,12 @@ button:active{transform:scale(.95)}
 .main{border-radius:14px;background:linear-gradient(135deg,#0754c4,#18a0fb);box-shadow:0 6px 16px #0a6cdc44}
 footer{border-radius:20px 20px 0 0}footer .alt{width:100%;margin-top:6px;background:#eaf3ff;border:0;border-radius:14px;padding:10px}
 .stat{background:linear-gradient(135deg,#0754c4,#18a0fb);color:#fff;border-radius:18px;padding:14px 16px;margin:10px 0}.stat h2{margin:4px 0}
-body{padding-top:190px}#shift{width:100%;margin-top:8px;background:#fff;border:0;border-radius:12px;padding:8px}
+body{padding-top:190px}#shift{width:100%;margin-top:10px;border:0;border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:10px;text-align:left;color:#fff;box-shadow:0 6px 16px #0003;transition:background .3s}
+#shift.closed{background:linear-gradient(135deg,#16a34a,#4ade80)}#shift.open{background:linear-gradient(135deg,#374151,#6b7280)}
+#shift b{flex:1;font-size:16px;color:#fff}#shift small{color:#ffffffcc;font-size:12px}
+#shift .dot{width:12px;height:12px;border-radius:50%;background:#fff;flex:none}
+#shift.closed .dot{box-shadow:0 0 0 4px #ffffff55}#shift.open .dot{background:#f87171;box-shadow:0 0 0 4px #f8717155;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.35}}
 nav{background:#fff;border-radius:16px;padding:4px}nav button,nav button.on{color:#3f4650}nav button.on{background:#e8eaed}
 /* tambahan: tanggal, foto warung, teks loading, batal ubah */
 #top{display:flex;align-items:center;gap:8px;text-align:left}
@@ -217,7 +222,7 @@ const trx=s=>`<div class="row"><span>${hm(s.t)}<br><small>${s.items.map(c=>esc(c
 const stat=(label,list)=>{const i=list.flatMap(s=>s.items);return `<div class="stat"><small>${label} · ${list.length} transaksi</small><h2>${rp(sum(i))}</h2>Laba kotor <b>${rp(gross(i))}</b></div>`};
 let day=load('kw2_day',null),drive=load('kw2_drive',{url:'',last:0}),sending=false;
 function recap(){
-  $('shift').textContent=day?'🔴 Tutup Warung':'🟢 Buka Warung';
+  $('shift').className=day?'open':'closed';$('shift').innerHTML='<span class="dot"></span><b>'+(day?'Tutup Warung':'Buka Warung')+'</b><small>'+(day?'Buka sejak '+hm(day.open):'Mulai hari penjualan')+'</small>';
   $('today').innerHTML=day?stat('Warung buka sejak '+hm(day.open),sales.filter(s=>s.day===day.open)):'<p>Warung sedang tutup.</p>';
   const g={};for(const s of sales)(g[s.day||date(s.t)]??=[]).push(s);
   $('history').innerHTML=Object.values(g).reverse().map(l=>`<h3>${date(l[0].day||l[0].t,{day:'numeric',month:'long',year:'numeric'})}</h3>${stat('Total',l)}${l.slice().reverse().map(trx).join('')}`).join('')||'Belum ada penjualan.';
@@ -240,9 +245,24 @@ async function driveBackup(){
   }catch(e){info('Backup gagal, cek internet dan link.')}
   sending=false;
 }
+let ac=null;
+function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function kaching(){
+  try{unlock();const t=ac.currentTime;
+  const g=ac.createGain();g.connect(ac.destination);
+  const tone=(f,s,d,v)=>{const o=ac.createOscillator(),e=ac.createGain();o.type='triangle';o.frequency.value=f;
+    e.gain.setValueAtTime(0,s);e.gain.linearRampToValueAtTime(v,s+.005);e.gain.exponentialRampToValueAtTime(.001,s+d);
+    o.connect(e);e.connect(g);o.start(s);o.stop(s+d)};
+  const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.12,ac.sampleRate),x=b.getChannelData(0);
+  for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length);
+  n.buffer=b;const ne=ac.createGain();ne.gain.value=.25;n.connect(ne);ne.connect(g);n.start(t);
+  tone(1568,t+.12,.35,.5);tone(2093,t+.12,.35,.3);tone(2637,t+.2,.9,.5);tone(3136,t+.2,.9,.25);
+  }catch(e){}
+}
 function noReceipt(){
   if(busy||!cart.length||closed())return;
   if(!confirm('Simpan penjualan '+rp(sum(cart))+' tanpa struk?'))return;
+  kaching();
   sales.push({t:Date.now(),day:day.open,items:cart.map(c=>({...c}))});save('kw2_sales',sales);driveBackup();cart=[];render();
 }
 function filter(){
@@ -273,6 +293,7 @@ function checkout(){
   if(closed())return;$('text').value=receipt(cart);$('edit').style.display='block';
 }
 function printText(){
+  unlock();
   $('edit').style.display='none';
   job={data:encode($('text').value),fromCart:true,items:cart.map(c=>({...c}))};send();
 }
@@ -287,12 +308,12 @@ function onDevice(name,address,mode){
 function onPrinted(mode){
   printer.mode=mode;save('kw_printer',printer);
   save('kw_last',job.data);
-  if(job.fromCart){sales.push({t:Date.now(),day:day?.open,items:job.items});save('kw2_sales',sales);driveBackup();cart=[]}
+  if(job.fromCart){kaching();sales.push({t:Date.now(),day:day?.open,items:job.items});save('kw2_sales',sales);driveBackup();cart=[]}
   job=null;setBusy(false);render();
 }
 function onError(text){job=null;setBusy(false);alert(text)}
 $('shop').value=profile.name||'';$('foot').value=profile.message||'';$('addr').value=profile.address||'';$('drive').value=drive.url;info();page(0);driveBackup();
-$('splashName').textContent=profile.name||'WarPOS';showDate();setInterval(showDate,60000);
+showDate();setInterval(showDate,60000);
 $('grid').classList.add('wait');
 let pct=0;const timer=setInterval(()=>{$('pct').textContent=(++pct)+'%';$('loading').textContent=steps[Math.min(steps.length-1,Math.floor(pct*steps.length/100))];
   if(pct<100)return;clearInterval(timer);$('splash').classList.add('out');setTimeout(()=>$('grid').classList.remove('wait'),600)},35);
