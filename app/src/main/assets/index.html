@@ -245,8 +245,7 @@ async function driveBackup(){
   }catch(e){info('Backup gagal, cek internet dan link.')}
   sending=false;
 }
-let ac=null;
-function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+const unlock=audio;
 function kaching(){
   try{unlock();const t=ac.currentTime;
   const g=ac.createGain();g.connect(ac.destination);
